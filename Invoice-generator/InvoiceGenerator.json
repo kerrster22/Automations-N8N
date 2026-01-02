@@ -1,0 +1,460 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "jsCode": "function generateOrderID(length = 6) {\n  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';\n  let result = 'INV-';\n  for (let i = 0; i < length; i++) {\n    result += chars.charAt(Math.floor(Math.random() * chars.length));\n  }\n  return result;\n}\n\nreturn [\n  {\n    json: {\n      order_id: generateOrderID()\n    }\n  }\n];\n"
+      },
+      "id": "7345f219-0540-49ec-8bef-8085d688eb26",
+      "name": "Generate Invoice ID",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        400,
+        48
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gid=0",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1QW_YOUR_AWS_SECRET_KEY_HERE/edit#gid=0",
+          "cachedResultName": "Invoices"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Invoice ID",
+              "lookupValue": "={{ $json.order_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "57e4af8e-7ba1-4318-8865-27b09df2822f",
+      "name": "Check if ID Already Exists",
+      "type": "n8n-nodes-base.googleSheets",
+      "position": [
+        624,
+        48
+      ],
+      "typeVersion": 4.5,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "TOTPrqBPh8vHtNNA",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "loose"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "cee7659a-cea3-494a-b4f3-c76d035a3a32",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              },
+              "leftValue": "={{ $json.row_number }}",
+              "rightValue": ""
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "235c4fc9-db17-4b39-a9f6-7a955884a0e1",
+      "name": "If Does not Exist",
+      "type": "n8n-nodes-base.if",
+      "position": [
+        848,
+        48
+      ],
+      "typeVersion": 2.2
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": []
+        },
+        "options": {}
+      },
+      "id": "4be45637-babf-4f79-9fd0-31ccc10bd3bd",
+      "name": "Set Fields",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        1072,
+        48
+      ],
+      "typeVersion": 3.4
+    },
+    {
+      "parameters": {
+        "jsCode": "const { order_id, customer_name, customer_email, products, total } = $json;\n\n// Format products table rows\nconst productRows = products.map((item, index) => {\n  const subtotal = item.quantity * item.price;\n  return `\n    <tr>\n      <td style=\"padding: 8px; border: 1px solid #ccc;\">${index + 1}</td>\n      <td style=\"padding: 8px; border: 1px solid #ccc;\">${item.name}</td>\n      <td style=\"padding: 8px; border: 1px solid #ccc;\">${item.quantity}</td>\n      <td style=\"padding: 8px; border: 1px solid #ccc;\">$${item.price.toFixed(2)}</td>\n      <td style=\"padding: 8px; border: 1px solid #ccc;\">$${subtotal.toFixed(2)}</td>\n    </tr>\n  `;\n}).join('');\n\nconst html = `\n<!DOCTYPE html>\n<html>\n<head>\n  <meta charset=\"UTF-8\">\n  <title>Invoice ${order_id}</title>\n</head>\n<body style=\"font-family: Arial, sans-serif; color: #333; max-width: 700px; margin: auto; padding: 20px; border: 1px solid #ddd;\">\n  <h2 style=\"text-align: center;\">Invoice</h2>\n  <p><strong>Order ID:</strong> ${order_id}</p>\n  <p><strong>Customer Name:</strong> ${customer_name}</p>\n  <p><strong>Email:</strong> ${customer_email}</p>\n\n  <table style=\"width: 100%; border-collapse: collapse; margin-top: 20px;\">\n    <thead>\n      <tr>\n        <th style=\"padding: 8px; border: 1px solid #ccc;\">#</th>\n        <th style=\"padding: 8px; border: 1px solid #ccc;\">Product</th>\n        <th style=\"padding: 8px; border: 1px solid #ccc;\">Qty</th>\n        <th style=\"padding: 8px; border: 1px solid #ccc;\">Unit Price</th>\n        <th style=\"padding: 8px; border: 1px solid #ccc;\">Subtotal</th>\n      </tr>\n    </thead>\n    <tbody>\n      ${productRows}\n    </tbody>\n    <tfoot>\n      <tr>\n        <td colspan=\"4\" style=\"text-align: right; padding: 8px; border: 1px solid #ccc;\"><strong>Total:</strong></td>\n        <td style=\"padding: 8px; border: 1px solid #ccc;\"><strong>$${total.toFixed(2)}</strong></td>\n      </tr>\n    </tfoot>\n  </table>\n\n  <p style=\"margin-top: 40px; text-align: center;\">Thank you for your order!</p>\n</body>\n</html>\n`;\n\nreturn [\n  {\n    json: {\n      html\n    }\n  }\n];\n"
+      },
+      "id": "72dda07c-f903-444f-9674-1dd3a972f151",
+      "name": "Create Invoice HTML",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        1296,
+        48
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://html2pdf2.p.rapidapi.com/html2pdf",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-rapidapi-host",
+              "value": "html2pdf2.p.rapidapi.com"
+            },
+            {
+              "name": "x-rapidapi-key",
+              "value": "\"your_rapid_api_key\""
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "html",
+              "value": "={{ $json.html }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "53d087f9-d1dd-480f-a136-3d52b36d8112",
+      "name": "HTML to PDF",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        1520,
+        48
+      ],
+      "typeVersion": 4.2
+    },
+    {
+      "parameters": {
+        "name": "={{ $('Set Fields').item.json.order_id }} - {{ $('Set Fields').item.json.customer_name }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "root",
+          "cachedResultName": "/ (Root folder)"
+        },
+        "options": {}
+      },
+      "id": "66139706-5304-4308-b869-aa45ebf8a8a1",
+      "name": "Upload PDF to GDrive",
+      "type": "n8n-nodes-base.googleDrive",
+      "position": [
+        1968,
+        48
+      ],
+      "typeVersion": 3
+    },
+    {
+      "parameters": {
+        "fromEmail": "info@hayden-kerr.co.uk",
+        "toEmail": "={{ $('Set Fields').item.json.customer_email }}",
+        "subject": "={{ $('Set Fields').item.json.order_id }} - New Invoice ATB ",
+        "html": "=<!DOCTYPE html>\n<html>\n  <head>\n    <meta charset=\"UTF-8\" />\n    <title>Invoice</title>\n  </head>\n  <body style=\"margin:0; padding:0; background-color:#f6f7f9; font-family: Arial, Helvetica, sans-serif;\">\n\n    <table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background-color:#f6f7f9; padding:30px 0;\">\n      <tr>\n        <td align=\"center\">\n\n          <!-- Container -->\n          <table width=\"600\" cellpadding=\"0\" cellspacing=\"0\" style=\"background-color:#ffffff; border-radius:6px; padding:32px;\">\n\n            <!-- Greeting -->\n            <tr>\n              <td style=\"font-size:15px; color:#333333; padding-bottom:16px;\">\n                Hello {{ $('Set Fields').item.json.customer_name }},\n              </td>\n            </tr>\n\n            <!-- Main message -->\n            <tr>\n              <td style=\"font-size:14px; color:#333333; line-height:1.6; padding-bottom:24px;\">\n                Please find attached your invoice in PDF format.\n                <br /><br />\n                If you require any additional information, please let me know.\n              </td>\n            </tr>\n            <!-- Signature -->\n            <tr>\n              <td style=\"font-size:13px; color:#555555; line-height:1.6;\">\n                Kind regards,<br />\n                <strong>Hayden Kerr</strong><br />\n                hayden-kerr.co.uk\n              </td>\n            </tr>\n\n          </table>\n\n        </td>\n      </tr>\n    </table>\n\n  </body>\n</html>\n",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "b9286a2d-c709-47b6-9cfc-59ef015f15b8",
+      "name": "Email Invoice to Customer",
+      "type": "n8n-nodes-base.emailSend",
+      "position": [
+        2192,
+        48
+      ],
+      "webhookId": "cdc852fc-03b9-4a89-ba56-879064da5cbb",
+      "typeVersion": 2.1,
+      "credentials": {
+        "smtp": {
+          "id": "ZFc2zjyu98xRj1OC",
+          "name": "SMTP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "1QW_YOUR_AWS_SECRET_KEY_HERE",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1QW_YOUR_AWS_SECRET_KEY_HERE/edit?usp=drivesdk",
+          "cachedResultName": "Invoices"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gid=0",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1QW_YOUR_AWS_SECRET_KEY_HERE/edit#gid=0",
+          "cachedResultName": "Invoices"
+        },
+        "columns": {
+          "value": {
+            "Status": "Unpaid",
+            "Invoice ID": "={{ $('Set Fields').item.json.order_id }}",
+            "Invoice URL": "={{ $('Upload PDF to GDrive').item.json.webViewLink }}",
+            "Invoice Amt.": "=${{ $('Set Fields').item.json.total }}",
+            "Customer Name": "={{ $('Set Fields').item.json.customer_name }}",
+            "Customer Email": "={{ $('Set Fields').item.json.customer_email }}"
+          },
+          "schema": [
+            {
+              "id": "Invoice ID",
+              "type": "string",
+              "display": true,
+              "removed": false,
+              "required": false,
+              "displayName": "Invoice ID",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Customer Name",
+              "type": "string",
+              "display": true,
+              "removed": false,
+              "required": false,
+              "displayName": "Customer Name",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Customer Email",
+              "type": "string",
+              "display": true,
+              "removed": false,
+              "required": false,
+              "displayName": "Customer Email",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Invoice Amt.",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "Invoice Amt.",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Invoice URL",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "Invoice URL",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "displayName": "Status",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ],
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "Invoice ID"
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "2e6e664e-d54b-4c1e-b47e-ccf90e01f9e7",
+      "name": "Append Details to Invoices Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "position": [
+        2416,
+        48
+      ],
+      "typeVersion": 4.5,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "TOTPrqBPh8vHtNNA",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": " https://rhodium-tecnologia-html2pdf.s3.amazonaws.com/public/pdfs/1747392997249.pdf",
+        "options": {}
+      },
+      "id": "9a768173-81ff-4f66-bf3b-c2a4db8eeba5",
+      "name": "Download PDF from API",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        1744,
+        48
+      ],
+      "typeVersion": 4.2
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        176,
+        48
+      ],
+      "id": "5c2854c1-50a2-4c53-8dce-6665374a1afa",
+      "name": "When clicking ‘Execute workflow’"
+    }
+  ],
+  "connections": {
+    "Generate Invoice ID": {
+      "main": [
+        [
+          {
+            "node": "Check if ID Already Exists",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check if ID Already Exists": {
+      "main": [
+        [
+          {
+            "node": "If Does not Exist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Does not Exist": {
+      "main": [
+        [
+          {
+            "node": "Set Fields",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Set Fields": {
+      "main": [
+        [
+          {
+            "node": "Create Invoice HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Invoice HTML": {
+      "main": [
+        [
+          {
+            "node": "HTML to PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTML to PDF": {
+      "main": [
+        [
+          {
+            "node": "Download PDF from API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload PDF to GDrive": {
+      "main": [
+        [
+          {
+            "node": "Email Invoice to Customer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Invoice to Customer": {
+      "main": [
+        [
+          {
+            "node": "Append Details to Invoices Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download PDF from API": {
+      "main": [
+        [
+          {
+            "node": "Upload PDF to GDrive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Generate Invoice ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "instanceId": "1f9d1b82764ce121802f9fc934cf6de0c7604886b269b654e27d19840a29288d"
+  }
+}
